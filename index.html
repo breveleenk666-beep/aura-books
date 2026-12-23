@@ -55,7 +55,7 @@ const commit=()=>{save('aura-'+user.id,D);draw()};
 const rows=g=>Object.keys(D.led).filter(n=>D.led[n]===g&&bal(n)).map(n=>[esc(n),inr(g==='Asset'||g==='Expense'?bal(n):-bal(n))]);
 const views={
 Home:()=>`<div class="stats">${[['Cash and bank',bal('Cash')+bal('Bank')],['Total income',-sum('Income')],['Total expenses',sum('Expense')],['Net profit',-sum('Income')-sum('Expense')]].map(x=>`<div class="box">${x[0]}<b>${inr(x[1])}</b></div>`).join('')}</div><p>Start in Voucher. To add money you invested, choose Receipt, debit Cash, credit Capital.</p>`,
-Voucher:()=>{const n=Object.keys(D.led);return `<div class="box"><label>Type<select id="t">${opts(['Receipt','Payment','Sales','Purchase','Contra','Journal'])}</select></label><label>Date<input type="date" id="d" value="${new Date().toLocaleDateString('en-CA')}"></label><label>Debit (receives)<select id="dr">${opts(n)}</select></label><label>Credit (gives)<select id="cr">${opts(n)}</select></label><label>Amount before GST<input type="number" id="am" min="0" step="0.01"></label><label>GST % (Sales and Purchase only)<select id="g">${opts([0,5,18,40])}</select></label><label>Narration<input id="nr"></label><button class="go" id="add">Save voucher</button><p id="msg"></p></div>`},
+Voucher:()=>{const n=Object.keys(D.led);return `<div class="box"><label>Type<select id="t">${opts(['Receipt','Payment','Sales','Purchase','Contra','Journal'])}</select></label><label>Date<input type="date" id="d" value="${new Date().toLocaleDateString('en-CA')}"></label><label>Debit (receives)<select id="dr">${opts(n)}</select></label><label>Credit (gives)<select id="cr">${opts(n)}</select></label><label>Amount before GST<input type="number" id="am" min="0" step="0.01"></label><label>GST % (Sales and Purchase only)<select id="gp">${opts([0,5,18,40])}</select></label><label>Narration<input id="nr"></label><button class="go" id="add">Save voucher</button><p id="msg"></p></div>`},
 'Day book':()=>table(['Voucher','Amount',''],D.v.map((v,i)=>[`${esc(v.d)} ${v.t}<br><small>${v.lines.map(l=>(l[1]>0?'Dr ':'Cr ')+esc(l[0])).join(', ')}<br>${esc(v.n)}</small>`,inr(v.lines.reduce((s,l)=>s+Math.max(l[1],0),0)),`<button data-del="${i}">Delete</button>`]).reverse()),
 Ledgers:()=>`<div class="box"><label>Ledger name<input id="ln"></label><label>Group<select id="lg">${opts(G)}</select></label><button class="go" id="al">Create ledger</button></div>`+table(['Ledger','Group'],Object.entries(D.led).map(([n,g])=>[esc(n),g])),
 'Ledger statement':()=>`<label>Ledger<select id="ls">${opts(Object.keys(D.led))}</select></label><div id="st"></div>`,
@@ -98,7 +98,7 @@ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw(
 app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.textContent==='Delete')return b.textContent='Tap again';D.v.splice(+b.dataset.del,1);commit()});
 on('add',()=>{const t=$('t').value,dr=$('dr').value,cr=$('cr').value,a=Math.round($('am').value*100)/100,say=x=>$('msg').textContent=x;
 if(!(a>0))return say('Enter an amount above zero.');if(dr===cr)return say('Choose two different ledgers.');
-const g=t==='Sales'||t==='Purchase'?Math.round(a*$('g').value)/100:0;
+const g=t==='Sales'||t==='Purchase'?Math.round(a*$('gp').value)/100:0;
 let lines=[[dr,a],[cr,-a]];
 if(g&&t==='Sales')lines=[[dr,a+g],[cr,-a],['Output GST',-g]];
 if(g&&t==='Purchase')lines=[[dr,a],['Input GST',g],[cr,-a-g]];
