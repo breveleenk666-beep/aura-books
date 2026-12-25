@@ -22,6 +22,8 @@ nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button.on{background:va
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stats b{display:block;font:600 1.5rem Fraunces,serif;color:var(--m)}
 footer{text-align:center;padding:24px;font-weight:700;letter-spacing:.12em;color:var(--a)}
 a{color:var(--a);overflow-wrap:anywhere}:focus-visible{outline:3px solid var(--m)}#msg{color:var(--a);min-height:1.5em}
+.bill{max-width:360px;font-size:14px;border-style:dashed}.bill h3,.bill .c{text-align:center}
+@media print{body{background:#fff;color:#000}footer,nav,main>*:not(#bills),.noprint{display:none!important}.bill{break-inside:avoid;background:#fff;color:#000;margin:8px auto}}
 </style></head><body><main id="app"></main><footer>MADE BY BREVELEEN KAUR<p style="letter-spacing:0;font-weight:500">Contact us: <a href="tel:+917973100816">7973100816</a> · <a href="https://wa.me/917973100816">WhatsApp</a> · <a href="mailto:breveleenk666@gmail.com">breveleenk666@gmail.com</a></p></footer>
 <script>
 const $=id=>document.getElementById(id),app=$('app');
@@ -34,7 +36,7 @@ const brand='<div class="brand">'+logo+'Aura Books</div>';
 const G=['Asset','Liability','Capital','Income','Expense'];
 const fresh=()=>({led:{Cash:'Asset',Bank:'Asset',Capital:'Capital',Sales:'Income',Purchases:'Expense',Rent:'Expense',Salary:'Expense','Input GST':'Asset','Output GST':'Liability'},v:[],stock:[]});
 let user=null,D=null,level=0,tab='Home';
-const TABS=[['Home','Voucher','Day book','Ledgers','Profile','Backup'],['Ledger statement','Trial balance','Profit & loss','Balance sheet'],['GST','Stock','Invoices','Dues','Bank match','Payroll']];
+const TABS=[['Home','Practice','Voucher','Day book','Ledgers','Profile','Backup'],['Ledger statement','Trial balance','Profit & loss','Balance sheet','BRS','Depreciation','Rectification'],['GST','Stock','Invoices','Dues','Bank match','Bank bills','Payroll']];
 async function hash(s){if(!crypto.subtle)return btoa(unescape(encodeURIComponent(s)));const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function front(join=true){
 app.innerHTML=brand+`<div class="hero"><div><h1>Your books, clear and calm.</h1><p>Accounting for businesses and for students.</p><div class="two"><div class="box"><h3>Businessmen, CAs, freelancers</h3><p>Enter Credit or Paid. Accounts up to the balance sheet are made for you. 2-day trial for ₹5, then free.</p></div><div class="box"><h3>Students</h3><p>Learn with Basic, Medium and Advanced levels. Advanced: 2-day trial for ₹5, then free.</p></div></div></div>
@@ -80,7 +82,87 @@ Invoices:()=>`<label>Sales voucher<select id="iv">${D.v.map((v,i)=>v.t==='Sales'
 Dues:()=>`<div class="box">${field('un1','Party name')+field('ua','Amount','','number')+field('ud','Due date','','date')}<label>Kind<select id="uk">${opts(['To receive','To pay'])}</select></label><button class="go" id="ad">Add due</button></div>`+table(['Party','Amount',''],(D.dues||[]).map((x,i)=>[`${esc(x.n)}<br><small>${esc(x.k)} by ${esc(x.d)}</small>`,inr(x.a),`<button data-due="${i}">Settled</button>`]))+'<p>A reminder list. Record the money itself as a voucher.</p>',
 'Bank match':()=>table(['Bank entry','Amount','In statement'],D.v.flatMap((v,i)=>v.lines.filter(l=>l[0]==='Bank').map(l=>[esc(v.d)+' '+esc(v.t),inr(l[1]),`<input type="checkbox" data-c="${i}" ${v.c?'checked':''} aria-label="Matched">`])))+`<h3>Not yet matched: ${inr(D.v.filter(v=>!v.c).reduce((s,v)=>s+v.lines.reduce((t,l)=>t+(l[0]==='Bank'?l[1]:0),0),0))}</h3>`,
 Payroll:()=>`<div class="box">${field('en','Employee name')+field('eb','Basic pay','','number')+field('ea','Allowances','','number')+field('ed','Deductions','','number')}<button class="go" id="pay">Pay salary from Bank</button><p id="msg">Net pay is recorded as a payment voucher. PF, ESI and tax are not calculated.</p></div>`};
+
+const R=n=>Math.round(n*100)/100;
+const BR=[['Cheques issued but not yet presented',1],['Cheques deposited but not yet credited',-1],['Interest or dividend credited by bank',1],['Direct deposit by a customer',1],['Bank charges or interest debited',-1],['Direct payment made by bank',-1],['Deposited cheque dishonoured',-1]];
+const bookBank=()=>mode==='s'?bal('Bank'):0;
+more.BRS=()=>{const r=D.brs||{},o=r.o??bookBank(),it=r.items||[],end=R(+o+it.reduce((s,x)=>s+BR[x.k][1]*x.a,0));return `<div class="box">${field('bo','Balance as per cash book (use minus for overdraft)',o,'number')}<label>Difference<select id="bk2">${BR.map((b,i)=>`<option value="${i}">${b[0]}</option>`).join('')}</select></label>${field('bam','Amount','','number')}<button class="go" id="badd">Add to statement</button></div><h3>Bank reconciliation statement</h3>`+table(['Particulars','Add','Less',''],[['Balance as per cash book',inr(+o),'',''],...it.map((x,i)=>[BR[x.k][0],BR[x.k][1]>0?inr(+x.a):'',BR[x.k][1]<0?inr(+x.a):'',`<button data-br="${i}">Remove</button>`])])+`<h2>Balance as per pass book: ${inr(end)}</h2>`};
+more.Depreciation=()=>`<div class="box">${field('dn','Asset name')+field('dc','Cost','','number')+field('dr2','Scrap value',0,'number')+field('dl2','Useful life in years','','number')+field('dw','Rate % for written down value (blank: worked out from scrap value)','','number')}<button class="go" id="dgo">Calculate both methods</button><p id="msg" role="status"></p></div><div id="dout"></div>`;
+let bills=[];
+more['Bank bills']=()=>`<div class="box noprint"><p>Choose your bank statement as a CSV file (download CSV or Excel from net banking; save Excel as CSV). It is read on this device only.</p><input type="file" id="sf" accept=".csv,.txt" aria-label="Bank statement CSV"><p id="msg" role="status"></p></div><div id="bills"></div>`;
+function csv(t){const out=[];let row=[],c='',q=false;const d=t.split('\n')[0].includes('\t')?'\t':null;for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"')q=true;else if(h===(d||',')){row.push(c.trim());c=''}else if(h==='\n'){row.push(c.trim());out.push(row);row=[];c=''}else if(h!=='\r')c+=h}row.push(c.trim());out.push(row);return out}
+const num=x=>Math.abs(parseFloat(String(x||'').replace(/[^0-9.\-]/g,'')))||0;
+function readBank(t){const a=csv(t.replace(/^\ufeff/,''));for(let h=0;h<a.length;h++){const H=a[h].map(x=>x.toLowerCase()),f=re=>H.findIndex(x=>re.test(x));const date=f(/date/),type=f(/type|dr ?\/ ?cr|cr ?\/ ?dr/),dr=H.findIndex((x,i)=>i!==type&&/debit|withdraw|^dr/.test(x)),cr=H.findIndex((x,i)=>i!==type&&/credit|deposit|^cr/.test(x)),am=f(/amount/),nar=f(/narration|description|particular|remark|detail/);if(date<0||!(dr>=0&&cr>=0||am>=0))continue;return a.slice(h+1).map(r=>{let i=0,o=0;if(dr>=0&&cr>=0&&dr!==cr){o=num(r[dr]);i=num(r[cr])}else{const v=r[am],isDr=type>=0?/^d/i.test(r[type]):/-|dr/i.test(v);isDr?o=num(v):i=num(v)}return{d:r[date],n:r[nar]||'Bank transaction',a:i||o,inn:i>0}}).filter(x=>x.d&&/\d/.test(x.d)&&x.a>0)}return null}
+function showBills(){const p=me().p||{};$('bills').innerHTML='<button class="go noprint" id="pr">Print or save all as PDF</button>'+bills.map((b,i)=>`<div class="box bill"><h3>${esc(p.b||user.name)}</h3><p class="c">${esc(p.a||'')}<br>${esc(p.p||'')} ${p.g?'GSTIN '+esc(p.g):''}</p><p><b>${b.inn?'Receipt':'Payment voucher'} no. ${i+1}</b><br>Date: ${esc(b.d)}</p>`+table(['Particulars','Amount'],[[esc(b.n),inr(b.a)],['<b>Total</b>','<b>'+inr(b.a)+'</b>']])+`<p class="c">${b.inn?'Received with thanks':'Paid through bank'}</p></div>`).join('');$('pr').onclick=()=>print()}
+function wireNew(){
+if($('badd')){const r=()=>D.brs||={items:[]};
+$('bo').onchange=()=>{r().o=+$('bo').value;commit()};
+$('badd').onclick=()=>{const a=R(+$('bam').value);if(a>0){r().o=+$('bo').value;r().items.push({k:+$('bk2').value,a});commit()}};
+app.querySelectorAll('[data-br]').forEach(b=>b.onclick=()=>{D.brs.items.splice(+b.dataset.br,1);commit()})}
+if($('dgo'))$('dgo').onclick=()=>{const c=+$('dc').value,s=+$('dr2').value,n=+$('dl2').value;let w=+$('dw').value/100;$('dout').innerHTML='';
+if(!(c>0&&s>=0&&s<c&&Number.isInteger(n)&&n>0&&n<=100))return $('msg').textContent='Enter cost, a scrap value below cost, and life in whole years (1 to 100).';
+if(!w&&s>0)w=1-Math.pow(s/c,1/n);
+if(w<0||w>=1)return $('msg').textContent='Rate must be between 0 and 100.';
+$('msg').textContent='';
+const plan=(title,dep)=>{let v=c;const rows=[];for(let y=1;y<=n;y++){const d=y===n&&dep.last?R(v-s):R(Math.min(dep(v),v));rows.push([y,inr(v),inr(d),inr(R(v-d))]);v=R(v-d)}return `<h3>${title}</h3>`+table(['Year','Opening','Depreciation','Closing'],rows)};
+const slm=()=>R((c-s)/n);slm.last=true;
+$('dout').innerHTML=`<h2>${esc($('dn').value||'Asset')}</h2>`+plan('Straight line method',slm)+(w?plan(`Written down value method at ${R(w*100)}%`,v=>v*w):'<p>For written down value, enter a rate or a scrap value above zero.</p>')};
+if($('sf'))$('sf').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{const x=readBank(t);bills=x||[];$('bills').innerHTML='';if(!bills.length)return $('msg').textContent='No entries found. The CSV needs a Date column and Debit/Credit or Amount columns.';$('msg').textContent=bills.length+' bills made. Check them against your statement.';showBills()})}}
+
+const cashy=n=>n==='Cash'||n==='Bank';
+function check(t,dr,cr,a){const g=n=>D.led[n],h=[];
+if(t==='Receipt'&&!cashy(dr))h.push('In a Receipt, money comes in, so debit Cash or Bank.');
+if(t==='Payment'&&!cashy(cr))h.push('In a Payment, money goes out, so credit Cash or Bank.');
+if(t==='Contra'&&!(cashy(dr)&&cashy(cr)))h.push('Contra is only for transfers between Cash and Bank.');
+if(t==='Journal'&&(cashy(dr)||cashy(cr)))h.push('Cash or Bank entries go in Receipt, Payment or Contra, not Journal.');
+if(t==='Sales'&&g(cr)!=='Income')h.push('In Sales, credit Sales (an income ledger).');
+if(t==='Purchase'&&!['Expense','Asset'].includes(g(dr)))h.push('In a Purchase, debit Purchases or the asset you bought.');
+if(g(dr)==='Income')h.push('You are debiting income. That reduces it. Is this a return or correction?');
+if(g(cr)==='Expense')h.push('You are crediting an expense. That reduces it. Is this a return or correction?');
+if(cr==='Cash'&&bal('Cash')<a)h.push('Cash would go below zero, which cannot happen.');
+return h}
+const rectifiable=()=>D.v.map((v,i)=>[v,i]).filter(([v])=>!v.of&&v.lines.length===2&&!(v.id&&D.v.some(x=>x.of===v.id)));
+more.Rectification=()=>{const n=Object.keys(D.led),w=rectifiable();return `<div class="box"><h3>Correct a wrong entry</h3><p>In accounts you do not erase a posted entry. You pass a Journal entry that corrects it. Pick the wrong entry, then choose what it should have been.</p><label>Wrong entry<select id="rv">${w.map(([v,i])=>`<option value="${i}">${esc(v.d)} ${v.t}: Dr ${esc(v.lines[0][0])}, Cr ${esc(v.lines[1][0])}, ${inr(total(v))}</option>`).join('')}</select></label><label>Correct debit<select id="rd">${opts(n)}</select></label><label>Correct credit<select id="rc">${opts(n)}</select></label>${field('ra','Correct amount (0 if the entry should not exist)','','number')}<button class="go" id="rgo">Show and post rectification</button><p id="msg" role="status">${w.length?'':'No entries to correct yet. Save a voucher first.'}</p></div><div class="box"><h3>Types of errors</h3><p><b>Omission:</b> not recorded at all. Record the voucher now.<br><b>Commission:</b> wrong amount or wrong account of the right kind.<br><b>Principle:</b> capital and revenue mixed up, such as machinery debited to Purchases.<br><b>Compensating:</b> two errors that cancel out. Correct each one separately.<br><b>One-sided:</b> only one side is wrong, so the trial balance does not agree and a Suspense account is used. This app always posts both sides, so practise these on paper.</p><p>Entries with GST: delete them in Day book and enter them again.</p></div>`};
+function wireRect(){if(!$('rgo'))return;
+const fill=()=>{const v=D.v[$('rv').value];if(!v)return;$('rd').value=v.lines[0][0];$('rc').value=v.lines[1][0];$('ra').value=total(v)};$('rv').onchange=fill;fill();
+$('rgo').onclick=()=>{const v=D.v[$('rv').value],dr=$('rd').value,cr=$('rc').value,a=R(+$('ra').value),say=x=>$('msg').textContent=x;
+if(!v)return say('Save a voucher first.');if(!(a>=0)||$('ra').value==='')return say('Enter the correct amount.');if(dr===cr)return say('Choose two different ledgers.');
+const d={};const add=(l,x)=>d[l]=R((d[l]||0)+x);add(dr,a);add(cr,-a);v.lines.forEach(l=>add(l[0],-l[1]));
+const lines=Object.entries(d).filter(l=>l[1]).sort((x,y)=>y[1]-x[1]);
+if(!lines.length)return say('This matches the original entry, so nothing needs correcting.');
+v.id||=Date.now()+Math.random();D.v.push({t:'Journal',d:new Date().toLocaleDateString('en-CA'),n:'Rectification of entry dated '+v.d,of:v.id,lines});commit();
+say('Posted: '+lines.map(l=>(l[1]>0?'Dr ':'Cr ')+l[0]+' '+inr(Math.abs(l[1]))).join(', '))}}
+let okd='';
+
+const rn=(a,b,m=1)=>(a+Math.floor(Math.random()*(b-a+1)))*m;
+const Q={
+'Class 12 Commerce':[
+()=>{const c=rn(2,20,50000),r=rn(5,12),m=rn(3,12);return[`Partner's capital ₹${c}. Interest on capital at ${r}% a year for ${m} months?`,c*r*m/1200,'Capital × rate × months/12']},
+()=>{const p=[rn(20,60,1000),rn(20,60,1000),rn(20,60,1000)],y=rn(2,4),a=(p[0]+p[1]+p[2])/3;return[`Profits of 3 years: ₹${p.join(', ₹')}. Goodwill at ${y} years' purchase of average profit?`,a*y,'Average profit × years of purchase']},
+()=>{const l=rn(2,9,10000),k=rn(2,5);return[`Current assets ₹${l*k}, current liabilities ₹${l}. Current ratio (number only)?`,k,'Current assets ÷ current liabilities']},
+()=>{const n=rn(1,9,100),a=rn(5,8);return[`${n} shares of ₹10, fully called, forfeited for not paying the final call of ₹${10-a}. All earlier money was received. Amount credited to Share Forfeiture?`,n*a,'Shares × amount already received per share']}],
+'CA Foundation':[
+()=>{const c=rn(5,20,10000),s=rn(1,4,5000),n=rn(4,10);return[`Machine cost ₹${c}, scrap ₹${s}, life ${n} years. Yearly straight line depreciation?`,(c-s)/n,'(Cost − scrap) ÷ life']},
+()=>{const b=rn(20,60,1000),a=rn(2,9,500),d=rn(2,9,500),k=rn(1,9,100);return[`Cash book balance ₹${b}. Cheques not presented ₹${a}, cheques not credited ₹${d}, bank charges ₹${k}. Pass book balance?`,b+a-d-k,'Cash book + unpresented − uncredited − charges']},
+()=>{const a=rn(1,20,6000),r=rn(8,15),m=rn(1,3);return[`Bill of ₹${a} discounted at ${r}% a year, ${m} months before due date. Discount?`,a*r*m/1200,'Amount × rate × unexpired months/12']}],
+'CA Intermediate':[
+()=>{const f=rn(2,20,10000),p=rn(5,20,10),v=p-rn(1,4,10);return[`Fixed cost ₹${f}, price ₹${p}, variable cost ₹${v} per unit. Break-even units?`,f/(p-v),'Fixed cost ÷ contribution per unit']},
+()=>{const q=rn(1,9,1000),o=rn(1,5,100),c=rn(2,10);return[`Annual demand ${q} units, order cost ₹${o}, carrying cost ₹${c} per unit a year. EOQ?`,Math.sqrt(2*q*o/c),'√(2 × demand × order cost ÷ carrying cost)']},
+()=>{const p=rn(5,20,10000),d=rn(1,5,2000),dr=rn(1,5,1000),cr=rn(1,5,1000);return[`Net profit ₹${p} after depreciation ₹${d}. Debtors rose ₹${dr}, creditors rose ₹${cr}. No tax. Cash flow from operations?`,p+d-dr+cr,'Profit + depreciation − rise in debtors + rise in creditors']}],
+'CA Final':[
+()=>{const i=rn(5,20,10000),c=rn(3,9,10000),r=rn(8,15);return[`Invest ₹${i} now; receive ₹${c} at the end of years 1, 2 and 3. Discount rate ${r}%. NPV?`,[1,2,3].reduce((s,t)=>s+c/Math.pow(1+r/100,t),-i),'Sum of discounted inflows − investment']},
+()=>{const e=rn(4,8,10),ke=rn(12,18),kd=rn(8,12);return[`Equity ${e}% at ${ke}%, debt ${100-e}% at ${kd}% before tax. Tax 25%. WACC in %?`,(e*ke+(100-e)*kd*.75)/100,'Weighted cost, with debt cost after tax']},
+()=>{const p=rn(10,30,10000),c=rn(4,9,100000),r=rn(8,14),w=rn(8,12);return[`NOPAT ₹${p}, capital employed ₹${c}, WACC ${w}%. EVA? (use minus if negative)`,p-c*w/100,'NOPAT − capital employed × WACC']}]};
+let course='Class 12 Commerce',q=null,score=[0,0];
+more.Practice=()=>{q||=Q[course][rn(0,Q[course].length-1)]();return `<div class="box"><label>Course<select id="pc">${Object.keys(Q).map(k=>`<option ${k===course?'selected':''}>${k}</option>`).join('')}</select></label><h3>${q[0]}</h3>${field('pans','Your answer (2 decimals if needed)','','number')}<button class="go" id="pchk">Check answer</button> <button id="pnext">Next question</button><p id="msg" role="status"></p><p>Score: <span id="ps">${score[0]} of ${score[1]}</span></p></div>`};
+function wireMore(){
+if($('pc')){$('pc').onchange=()=>{course=$('pc').value;q=null;draw()};$('pnext').onclick=()=>{q=null;draw()};
+$('pchk').onclick=()=>{const v=$('pans').value;if(v==='')return $('msg').textContent='Type an answer first.';const ok=Math.abs(+v-q[1])<=.5*(Math.abs(q[1])<100?.02:1);if(!q.done){q.done=1;score[1]++;if(ok)score[0]++}$('ps').textContent=score[0]+' of '+score[1];$('msg').textContent=(ok?'Correct. ':'Not correct. Answer: '+Math.round(q[1]*100)/100+'. ')+'Working: '+q[2]}}
+}
 function wire(){
+wireMore();
+wireRect();
+wireNew();
 const on=(id,f)=>$(id)&&($(id).onclick=f);
 on('un',async()=>{const c=$('code').value.trim(),t=await expiry(c,user.id),say=x=>$('msg').textContent=x;
 if(!t)return say('That code does not match this ID.');if(Date.now()>=t)return say('This code has expired.');setMe({code:c,until:t});paid=true;draw()});
@@ -91,7 +173,7 @@ app.querySelectorAll('[data-c]').forEach(b=>b.onchange=()=>{D.v[+b.dataset.c].c=
 on('pay',()=>{const n=$('en').value.trim(),a=Math.round((+$('eb').value+ +$('ea').value- +$('ed').value)*100)/100;if(!n||!(a>0))return $('msg').textContent='Enter a name and pay above zero.';D.v.push({t:'Payment',d:new Date().toLocaleDateString('en-CA'),n:'Salary to '+n,lines:[['Salary',a],['Bank',-a]]});save('aura-'+user.id,D);$('msg').textContent=`Payslip: ${n}, net ${inr(a)} recorded.`});
 if($('iv')){const f=()=>{const v=D.v[+$('iv').value],p=me().p||{};if(!v)return $('inv').textContent='Add a Sales voucher to create an invoice.';const tax=-v.lines.reduce((s,l)=>s+(l[0]==='Output GST'?l[1]:0),0);$('inv').innerHTML=`<h3>${esc(p.b||user.name)}</h3><p>${esc(p.a||'')}<br>${esc(p.p||'')} ${p.g?'GSTIN '+esc(p.g):''}</p><p><b>Invoice ${+$('iv').value+1}</b>, ${esc(v.d)}<br>${esc(v.n)}</p>`+table(['Detail','Amount'],[['Taxable value',inr(total(v)-tax)],['GST',inr(tax)],['<b>Total</b>',inr(total(v))]])};$('iv').onchange=f;f()}}
 let mode=null,who='';
-const BT=['Entry','Day book','Ledgers','Trial balance','Profit & loss','Balance sheet','Profile','Backup'];
+const BT=['Entry','Day book','Ledgers','Trial balance','Profit & loss','Balance sheet','BRS','Bank bills','Profile','Backup'];
 function choose(){app.innerHTML=brand+`<p>Hello, ${esc(user.name)} <button id="out">Log out</button></p><div class="two"><div class="box"><h3>Businessmen, CAs, freelancers</h3><p>Credit and Paid. The rest is automatic.</p><button class="go" id="mb">Open</button></div><div class="box"><h3>Students</h3><p>Basic, Medium and Advanced levels.</p><button class="go" id="ms">Open</button></div></div>`;
 $('out').onclick=()=>front(false);$('mb').onclick=()=>{mode='b';tab='Entry';who='';draw()};$('ms').onclick=()=>{mode='s';level=0;tab='Home';draw()}}
 function totals(){const P=new Map();let cash=0,sales=0;for(const e of D.biz||[]){const k=e.n.toLowerCase(),p=P.get(k)||{n:e.n,b:0};if(e.t==='C'){p.b+=e.a;sales+=e.a}else{p.b-=e.a;cash+=e.a}P.set(k,p)}const all=[...P.values()].map(p=>({n:p.n,b:Math.round(p.b*100)/100}));return{all,cash,sales,due:all.filter(p=>p.b>0),adv:all.filter(p=>p.b<0)}}
@@ -126,6 +208,9 @@ const g=t==='Sales'||t==='Purchase'?Math.round(a*$('gp').value)/100:0;
 let lines=[[dr,a],[cr,-a]];
 if(g&&t==='Sales')lines=[[dr,a+g],[cr,-a],['Output GST',-g]];
 if(g&&t==='Purchase')lines=[[dr,a],['Input GST',g],[cr,-a-g]];
+const key=[t,dr,cr,a].join('|'),h=mode==='s'?check(t,dr,cr,a):[];
+if(h.length&&okd!==key){okd=key;$('add').textContent='Save anyway';return say('Check this entry. '+h.join(' ')+' Change it, or tap Save anyway.')}
+okd='';$('add').textContent='Save voucher';
 D.v.push({t,d:$('d').value,n:$('nr').value,lines});save('aura-'+user.id,D);$('am').value='';$('nr').value='';say(t+' voucher saved.')});
 on('al',()=>{const n=$('ln').value.trim();if(n&&!Object.hasOwn(D.led,n)&&n!=='__proto__'){D.led[n]=$('lg').value;commit()}});
 on('as',()=>{const n=$('it').value.trim(),q=+$('q').value;if(n&&q){D.stock.push([n,q]);commit()}});
